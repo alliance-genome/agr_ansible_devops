@@ -1,0 +1,63 @@
+"""Unit tests for CognitoSessionStack (KANBAN-2244)."""
+
+import aws_cdk as cdk
+from aws_cdk.assertions import Template
+
+from stacks.cognito_session_stack import (
+    ALLIANCE_USER_POOL_ID,
+    MAX_TOKEN_SESSIONS_PER_USER,
+    SSO_CLIENTS,
+    SSO_MAX_VALIDITY_MINUTES,
+    CognitoSessionStack,
+)
+
+
+def _synth_template() -> dict:
+    app = cdk.App()
+    stack = CognitoSessionStack(
+        app,
+        "AgrCognitoSessionStack",
+        env=cdk.Environment(account="100225593120", region="us-east-1"),
+    )
+    return Template.from_stack(stack).to_json()
+
+
+def test_pool_session_attachment_enabled():
+    template = _synth_template()
+    resources = template["Resources"]
+    pool_attachments = [
+        (logical_id, res)
+        for logical_id, res in resources.items()
+        if res["Type"] == "AWS::Cognito::UserPoolSessionConfigurationAttachment"
+    ]
+    assert len(pool_attachments) == 1
+    _, pool_res = pool_attachments[0]
+    assert pool_res["Properties"] == {
+        "UserPoolId": ALLIANCE_USER_POOL_ID,
+        "UserSessionTracking": "ENABLED",
+        "TokenSession": {"MaxPerUser": MAX_TOKEN_SESSIONS_PER_USER},
+    }
+
+
+def test_all_browser_clients_have_30d_sso_and_depend_on_pool():
+    template = _synth_template()
+    resources = template["Resources"]
+    pool_logical_id = next(
+        lid
+        for lid, res in resources.items()
+        if res["Type"] == "AWS::Cognito::UserPoolSessionConfigurationAttachment"
+    )
+    client_attachments = [
+        res
+        for res in resources.values()
+        if res["Type"] == "AWS::Cognito::UserPoolClientSessionConfigurationAttachment"
+    ]
+    assert len(client_attachments) == len(SSO_CLIENTS)
+    configured_ids = {res["Properties"]["ClientId"] for res in client_attachments}
+    expected_ids = {cid for _, cid, _ in SSO_CLIENTS}
+    assert configured_ids == expected_ids
+
+    for res in client_attachments:
+        assert res["Properties"]["UserPoolId"] == ALLIANCE_USER_POOL_ID
+        assert res["Properties"]["SSOSession"] == {"MaxValidityMinutes": SSO_MAX_VALIDITY_MINUTES}
+        assert pool_logical_id in res.get("DependsOn", [])
