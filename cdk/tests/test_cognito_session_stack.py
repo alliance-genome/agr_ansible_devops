@@ -8,6 +8,8 @@ from stacks.cognito_session_stack import (
     MAX_TOKEN_SESSIONS_PER_USER,
     SSO_CLIENTS,
     SSO_MAX_VALIDITY_MINUTES,
+    TEXTPRESSO_SSO_CLIENTS,
+    TEXTPRESSO_USER_POOL_ID,
     CognitoSessionStack,
 )
 
@@ -22,42 +24,49 @@ def _synth_template() -> dict:
     return Template.from_stack(stack).to_json()
 
 
-def test_pool_session_attachment_enabled():
+def test_pool_session_attachments_enabled():
     template = _synth_template()
     resources = template["Resources"]
-    pool_attachments = [
-        (logical_id, res)
-        for logical_id, res in resources.items()
+    pool_attachments = {
+        res["Properties"]["UserPoolId"]: res
+        for res in resources.values()
         if res["Type"] == "AWS::Cognito::UserPoolSessionConfigurationAttachment"
-    ]
-    assert len(pool_attachments) == 1
-    _, pool_res = pool_attachments[0]
-    assert pool_res["Properties"] == {
-        "UserPoolId": ALLIANCE_USER_POOL_ID,
-        "UserSessionTracking": "ENABLED",
-        "TokenSession": {"MaxPerUser": MAX_TOKEN_SESSIONS_PER_USER},
     }
+    assert set(pool_attachments.keys()) == {ALLIANCE_USER_POOL_ID, TEXTPRESSO_USER_POOL_ID}
+    for pool_id, pool_res in pool_attachments.items():
+        assert pool_res["Properties"] == {
+            "UserPoolId": pool_id,
+            "UserSessionTracking": "ENABLED",
+            "TokenSession": {"MaxPerUser": MAX_TOKEN_SESSIONS_PER_USER},
+        }
 
 
-def test_all_browser_clients_have_30d_sso_and_depend_on_pool():
+def test_all_browser_clients_have_30d_sso_and_depend_on_their_pool():
     template = _synth_template()
     resources = template["Resources"]
-    pool_logical_id = next(
-        lid
+    pool_logical_ids = {
+        res["Properties"]["UserPoolId"]: lid
         for lid, res in resources.items()
         if res["Type"] == "AWS::Cognito::UserPoolSessionConfigurationAttachment"
-    )
+    }
     client_attachments = [
         res
         for res in resources.values()
         if res["Type"] == "AWS::Cognito::UserPoolClientSessionConfigurationAttachment"
     ]
-    assert len(client_attachments) == len(SSO_CLIENTS)
-    configured_ids = {res["Properties"]["ClientId"] for res in client_attachments}
-    expected_ids = {cid for _, cid, _ in SSO_CLIENTS}
-    assert configured_ids == expected_ids
+    expected_pairs = {
+        (ALLIANCE_USER_POOL_ID, cid) for _, cid, _ in SSO_CLIENTS
+    } | {
+        (TEXTPRESSO_USER_POOL_ID, cid) for _, cid, _ in TEXTPRESSO_SSO_CLIENTS
+    }
+    assert len(client_attachments) == len(expected_pairs)
+    configured_pairs = {
+        (res["Properties"]["UserPoolId"], res["Properties"]["ClientId"])
+        for res in client_attachments
+    }
+    assert configured_pairs == expected_pairs
 
     for res in client_attachments:
-        assert res["Properties"]["UserPoolId"] == ALLIANCE_USER_POOL_ID
+        pool_id = res["Properties"]["UserPoolId"]
         assert res["Properties"]["SSOSession"] == {"MaxValidityMinutes": SSO_MAX_VALIDITY_MINUTES}
-        assert pool_logical_id in res.get("DependsOn", [])
+        assert pool_logical_ids[pool_id] in res.get("DependsOn", [])

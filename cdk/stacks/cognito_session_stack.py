@@ -4,6 +4,7 @@ from aws_cdk import CfnOutput, CfnResource, Stack
 from constructs import Construct
 
 ALLIANCE_USER_POOL_ID = "us-east-1_d3eK6SYpI"
+TEXTPRESSO_USER_POOL_ID = "us-east-1_Wiw1ZWjlc"
 MAX_TOKEN_SESSIONS_PER_USER = 50
 SSO_MAX_VALIDITY_MINUTES = 43200  # 30 days
 
@@ -26,6 +27,11 @@ SSO_CLIENTS: tuple[tuple[str, str, str], ...] = (
     ("TextpressoFederation", "1e41i9nnp92emk080c85d730kc", "Textpresso OIDC federation"),
 )
 
+# Browser app client on Textpresso Users (us-east-1_Wiw1ZWjlc), decoupled from Cognito3Stack.
+TEXTPRESSO_SSO_CLIENTS: tuple[tuple[str, str, str], ...] = (
+    ("TextpressoAlb", "6u26ce6pe5sc8a52jqmjn65qlg", "wb-textpresso / sgd-textpresso ALB"),
+)
+
 
 class CognitoSessionStack(Stack):
     """Enables Cognito native session tracking and 30-day SSO reuse for Alliance apps."""
@@ -33,12 +39,34 @@ class CognitoSessionStack(Stack):
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
+        pool_session = self._attach_pool_and_clients(
+            pool_logical_id="AllianceUserPoolSessionConfig",
+            user_pool_id=ALLIANCE_USER_POOL_ID,
+            clients=SSO_CLIENTS,
+        )
+        self._attach_pool_and_clients(
+            pool_logical_id="TextpressoUserPoolSessionConfig",
+            user_pool_id=TEXTPRESSO_USER_POOL_ID,
+            clients=TEXTPRESSO_SSO_CLIENTS,
+        )
+
+        CfnOutput(self, "UserPoolId", value=ALLIANCE_USER_POOL_ID)
+        CfnOutput(self, "TextpressoUserPoolId", value=TEXTPRESSO_USER_POOL_ID)
+        CfnOutput(self, "SsoValidityDays", value=str(SSO_MAX_VALIDITY_MINUTES // 1440))
+
+    def _attach_pool_and_clients(
+        self,
+        *,
+        pool_logical_id: str,
+        user_pool_id: str,
+        clients: tuple[tuple[str, str, str], ...],
+    ) -> CfnResource:
         pool_session = CfnResource(
             self,
-            "AllianceUserPoolSessionConfig",
+            pool_logical_id,
             type="AWS::Cognito::UserPoolSessionConfigurationAttachment",
             properties={
-                "UserPoolId": ALLIANCE_USER_POOL_ID,
+                "UserPoolId": user_pool_id,
                 "UserSessionTracking": "ENABLED",
                 "TokenSession": {
                     "MaxPerUser": MAX_TOKEN_SESSIONS_PER_USER,
@@ -46,13 +74,13 @@ class CognitoSessionStack(Stack):
             },
         )
 
-        for logical_suffix, client_id, _description in SSO_CLIENTS:
+        for logical_suffix, client_id, _description in clients:
             client_session = CfnResource(
                 self,
                 f"ClientSso{logical_suffix}",
                 type="AWS::Cognito::UserPoolClientSessionConfigurationAttachment",
                 properties={
-                    "UserPoolId": ALLIANCE_USER_POOL_ID,
+                    "UserPoolId": user_pool_id,
                     "ClientId": client_id,
                     "SSOSession": {
                         "MaxValidityMinutes": SSO_MAX_VALIDITY_MINUTES,
@@ -61,5 +89,4 @@ class CognitoSessionStack(Stack):
             )
             client_session.add_resource_dependency(pool_session)
 
-        CfnOutput(self, "UserPoolId", value=ALLIANCE_USER_POOL_ID)
-        CfnOutput(self, "SsoValidityDays", value=str(SSO_MAX_VALIDITY_MINUTES // 1440))
+        return pool_session
