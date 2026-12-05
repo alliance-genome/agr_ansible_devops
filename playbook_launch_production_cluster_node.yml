@@ -51,6 +51,7 @@
               iops: 3000
               delete_on_termination: yes
         wait: yes
+        detailed_monitoring: yes
         user_data: "" # Otherwise get weird error on start up
         tags:
           Name: "Ansible Generated - {{ PLAYBOOK_NAME }}"
