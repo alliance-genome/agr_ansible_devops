@@ -3,6 +3,7 @@ import json
 from aws_cdk import (
 	Stack,
 	Duration,
+	Tags,
 	aws_events as events,
 	aws_events_targets as targets,
 	aws_lambda as lambda_,
@@ -58,6 +59,9 @@ class AmplifyAlertStack(Stack):
 
 	def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
 		super().__init__(scope, construct_id, **kwargs)
+
+		Tags.of(self).add("Team", "devops")
+		Tags.of(self).add("Project", "incident-response")
 
 		watched_apps = {
 			"d1mrdtdifcvuyq": "agr-ui-stage",
