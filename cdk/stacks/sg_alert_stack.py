@@ -1,6 +1,7 @@
 from aws_cdk import (
     Stack,
     Duration,
+    Tags,
     aws_events as events,
     aws_events_targets as targets,
     aws_iam as iam,
@@ -113,6 +114,9 @@ class SgAlertStack(Stack):
 
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
+
+        Tags.of(self).add("Team", "devops")
+        Tags.of(self).add("Project", "incident-response")
 
         default_sg_id = "sg-21ac675b"
         webhook_secret_name = "agr/slack/devops-webhook-url"

@@ -43,6 +43,8 @@ zfin_jbrowse_process:
 stage_curation_server:
 	docker run -it --platform linux/arm64 -e PLAYBOOK_NAME="Stage Curation" ${REPO} \
 		ansible-playbook \
+			-e AWS_TEAM_TAG=shared \
+			-e AWS_PROJECT_TAG=stage \
 			-e AWS_PRODUCT_TAG=public-website \
 			-e AWS_ENV_TAG=stage \
 			-e env=stage \
