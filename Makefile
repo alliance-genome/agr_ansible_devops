@@ -56,7 +56,7 @@ stage_curation_server:
 			-i hosts custom_playbook_launch_web_instance.yml --vault-password-file=.password
 
 stage_web_server:
-	docker run -it -e PLAYBOOK_NAME="Stage Web Server" ${REPO} ansible-playbook -e AWS_TEAM_TAG=shared -e AWS_PROJECT_TAG=stage -e AWS_PRODUCT_TAG=public-website -e AWS_ENV_TAG=stage -e env=stage -e SKIP_NVME_DRIVES=true -e START_GOCD_AGENT=true -i hosts custom_playbook_launch_web_instance.yml --vault-password-file=.password
+	docker run -it -e PLAYBOOK_NAME="Stage Web Server" ${REPO} ansible-playbook -e AWS_PRODUCT_TAG=public-website -e AWS_ENV_TAG=stage -e env=stage -e SKIP_NVME_DRIVES=true -e START_GOCD_AGENT=true -i hosts custom_playbook_launch_web_instance.yml --vault-password-file=.password
 
 gocd_server:
 	docker run -it -e PLAYBOOK_NAME="GoCD Server" ${REPO} \
