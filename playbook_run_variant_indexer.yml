@@ -18,7 +18,6 @@
   tasks:
     - name: Start ES, Run Indexer
       block:
-        #- include_tasks: tasks/start_neo_data.yml
         - include_tasks: tasks/start_es_env.yml
         - include_tasks: tasks/start_curation_stack.yml
         - include_tasks: tasks/run_variant_indexer.yml
