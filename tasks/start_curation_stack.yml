@@ -29,6 +29,8 @@
       gelf-address: "{{ LOG_SERVER_ADDRESS }}"
     network_mode: "{{ NET }}"
     env:
+      # The image defaults to 90% of host RAM, which leaves no room for the indexer and ES
+      JAVA_TOOL_OPTIONS: "-Xms16g -Xmx48g"
       QUARKUS_DATASOURCE_JDBC_URL: "jdbc:postgresql://stage-curation.alliancegenome.org:5432/curation"
       QUARKUS_ELASTICSEARCH_HOSTS: "vpc-literature-search-3ioqj2ykpx2jbthmp5ocnbs7vi.us-east-1.es.amazonaws.com:443"
       QUARKUS_ELASTICSEARCH_PROTOCOL: "https"
