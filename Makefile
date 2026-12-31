@@ -35,10 +35,10 @@ run_human_variant_indexer:
 	docker run -it ${REPO} ansible-playbook -e AWS_PRODUCT_TAG=public-website -e AWS_ENV_TAG=stage -e env=stage -e ALLIANCE_RELEASE=7.4.0 -e DOCKER_PULL_TAG=7.3.0 -i hosts playbook_run_human_variant_indexer.yml --vault-password-file=.password
 
 mod_jbrowse_server:
-	docker run -it -e PLAYBOOK_NAME="Mod Jbrowse Server" ${REPO} ansible-playbook -e START_GOCD_AGENT=true -e DOCKER_PULL_TAG=build -e SKIP_NVME_DRIVES=true -e WEBSERVER_INSTANCE_TYPE=m4.xlarge -e env=jbrowse -i hosts custom_playbook_launch_web_instance.yml --vault-password-file=.password
+	docker run -it -e PLAYBOOK_NAME="Mod Jbrowse Server" ${REPO} ansible-playbook -e START_GOCD_AGENT=true -e DOCKER_PULL_TAG=build -e WEBSERVER_INSTANCE_TYPE=m4.xlarge -e env=jbrowse -i hosts custom_playbook_launch_web_instance.yml --vault-password-file=.password
 
 zfin_jbrowse_process:
-	docker run -it -e PLAYBOOK_NAME="Zfin Jbrowse Processor" ${REPO} ansible-playbook -e START_GOCD_AGENT=false -e DOCKER_PULL_TAG=zfin_latest -e SKIP_NVME_DRIVES=true -e WEBSERVER_INSTANCE_TYPE=m4.xlarge -e env=jbrowse -e jbrowse_env=zfin -i hosts playbook_run_jbrowse_process_gff.yml --vault-password-file=.password
+	docker run -it -e PLAYBOOK_NAME="Zfin Jbrowse Processor" ${REPO} ansible-playbook -e START_GOCD_AGENT=false -e DOCKER_PULL_TAG=zfin_latest -e WEBSERVER_INSTANCE_TYPE=m4.xlarge -e env=jbrowse -e jbrowse_env=zfin -i hosts playbook_run_jbrowse_process_gff.yml --vault-password-file=.password
 
 stage_curation_server:
 	docker run -it --platform linux/arm64 -e PLAYBOOK_NAME="Stage Curation" ${REPO} \
@@ -49,12 +49,11 @@ stage_curation_server:
 			-e SWAP_SIZE=64G \
 			-e WEBSERVER_INSTANCE_TYPE=r7g.2xlarge \
 			-e WEBSERVER_AMI_IMAGE=ami-0d86c874f0fb5ae1a \
-			-e SKIP_NVME_DRIVES=true \
 			-e START_GOCD_AGENT=true \
 			-i hosts custom_playbook_launch_web_instance.yml --vault-password-file=.password
 
 stage_web_server:
-	docker run -it -e PLAYBOOK_NAME="Stage Web Server" ${REPO} ansible-playbook -e AWS_PRODUCT_TAG=public-website -e AWS_ENV_TAG=stage -e env=stage -e SKIP_NVME_DRIVES=true -e START_GOCD_AGENT=true -i hosts custom_playbook_launch_web_instance.yml --vault-password-file=.password
+	docker run -it -e PLAYBOOK_NAME="Stage Web Server" ${REPO} ansible-playbook -e AWS_PRODUCT_TAG=public-website -e AWS_ENV_TAG=stage -e env=stage -e START_GOCD_AGENT=true -i hosts custom_playbook_launch_web_instance.yml --vault-password-file=.password
 
 gocd_server:
 	docker run -it -e PLAYBOOK_NAME="GoCD Server" ${REPO} \
@@ -65,21 +64,20 @@ gocd_server:
 			-e SWAP_SIZE=8G \
 			-e WEBSERVER_INSTANCE_TYPE=m6g.large \
 			-e WEBSERVER_AMI_IMAGE=ami-0d86c874f0fb5ae1a \
-			-e SKIP_NVME_DRIVES=true \
 			-e START_GOCD_AGENT=false \
 			-i hosts custom_playbook_launch_web_instance.yml --vault-password-file=.password
 
 openvpn_server:
-	docker run -it -e PLAYBOOK_NAME="OpenVPN Server" ${REPO} ansible-playbook -e AWS_PRODUCT_TAG=open-vpn  -e AWS_ENV_TAG=build -e env=build -e WEBSERVER_INSTANCE_TYPE=t3.small -e SKIP_NVME_DRIVES=true -i hosts custom_playbook_launch_instance_bare.yml --vault-password-file=.password
+	docker run -it -e PLAYBOOK_NAME="OpenVPN Server" ${REPO} ansible-playbook -e AWS_PRODUCT_TAG=open-vpn  -e AWS_ENV_TAG=build -e env=build -e WEBSERVER_INSTANCE_TYPE=t3.small -i hosts custom_playbook_launch_instance_bare.yml --vault-password-file=.password
 
 start_dev_intermine_build_server:
-	docker run -it -e PLAYBOOK_NAME="Dev Intermine Build Server" ${REPO} ansible-playbook -e WEBSERVER_INSTANCE_TYPE=r5a.2xlarge -e env=build -e SKIP_NVME_DRIVES=true -i hosts custom_playbook_launch_web_instance.yml --vault-password-file=.password
+	docker run -it -e PLAYBOOK_NAME="Dev Intermine Build Server" ${REPO} ansible-playbook -e WEBSERVER_INSTANCE_TYPE=r5a.2xlarge -e env=build -i hosts custom_playbook_launch_web_instance.yml --vault-password-file=.password
 
 start_build_intermine_app_server:
-	docker run -it -e PLAYBOOK_NAME="Build Intermine App Server" -e SKIP_NVME_DRIVES=true -e SETUP_NVME_DRIVE=true -e START_GOCD_AGENT=true -e WEBSERVER_INSTANCE_TYPE=i3.xlarge ${REPO} ansible-playbook -e SETUP_NVME_DRIVE=true -e SKIP_NVME_DRIVES=true -e env=build -i hosts custom_playbook_launch_intermine_instance.yml --vault-password-file=.password
+	docker run -it -e PLAYBOOK_NAME="Build Intermine App Server" -e START_GOCD_AGENT=true -e WEBSERVER_INSTANCE_TYPE=i3.xlarge ${REPO} ansible-playbook -e env=build -i hosts custom_playbook_launch_intermine_instance.yml --vault-password-file=.password
 
 start_production_intermine_app_server:
-	docker run -it -e PLAYBOOK_NAME="Production Intermine App Server" -e SKIP_NVME_DRIVES=true -e SETUP_NVME_DRIVE=true -e START_GOCD_AGENT=true -e WEBSERVER_INSTANCE_TYPE=i3.xlarge ${REPO} ansible-playbook -e SETUP_NVME_DRIVE=true -e SKIP_NVME_DRIVES=true -e env=intermineproduction -i hosts custom_playbook_launch_intermine_instance.yml --vault-password-file=.password
+	docker run -it -e PLAYBOOK_NAME="Production Intermine App Server" -e START_GOCD_AGENT=true -e WEBSERVER_INSTANCE_TYPE=i3.xlarge ${REPO} ansible-playbook -e env=intermineproduction -i hosts custom_playbook_launch_intermine_instance.yml --vault-password-file=.password
 
 
 STAGE_CLUSTER_MACHINE_TYPE := t4g.large
@@ -95,7 +93,6 @@ start_stage_node%:
 		-e SWAP_SIZE=${SWAP_SIZE} \
 		-e COMPUTE_INSTANCE_TYPE=${STAGE_CLUSTER_MACHINE_TYPE} \
 		-e COMPUTE_AMI_IMAGE=${STAGE_COMPUTE_AMI_IMAGE} \
-		-e SKIP_NVME_DRIVES=true \
 		-e env=stage \
 	-i hosts playbook_launch_stage_cluster_node.yml --vault-password-file=.password
 
@@ -112,7 +109,6 @@ start_production_node%:
 		-e SWAP_SIZE=${SWAP_SIZE} \
 		-e COMPUTE_INSTANCE_TYPE=${PRODUCTION_CLUSTER_MACHINE_TYPE} \
 		-e COMPUTE_AMI_IMAGE=${PRODUCTION_COMPUTE_AMI_IMAGE} \
-		-e SKIP_NVME_DRIVES=true \
 		-e env=production \
 	-i hosts playbook_launch_production_cluster_node.yml --vault-password-file=.password
 
@@ -128,7 +124,6 @@ start_alpha_node%:
 		-e SWAP_SIZE=${SWAP_SIZE} \
 		-e COMPUTE_INSTANCE_TYPE=${ALPHA_CLUSTER_MACHINE_TYPE} \
 		-e COMPUTE_AMI_IMAGE=${ALPHA_COMPUTE_AMI_IMAGE} \
-		-e SKIP_NVME_DRIVES=true \
 		-e env=alpha \
 	-i hosts playbook_launch_alpha_cluster_node.yml --vault-password-file=.password
 
@@ -145,7 +140,6 @@ start_beta_node%:
 		-e SWAP_SIZE=${SWAP_SIZE} \
 		-e COMPUTE_INSTANCE_TYPE=${BETA_CLUSTER_MACHINE_TYPE} \
 		-e COMPUTE_AMI_IMAGE=${BETA_COMPUTE_AMI_IMAGE} \
-		-e SKIP_NVME_DRIVES=true \
 		-e env=beta \
 	-i hosts playbook_launch_beta_cluster_node.yml --vault-password-file=.password
 
@@ -162,6 +156,5 @@ start_curation_production_node%:
 		-e SWAP_SIZE=${SWAP_SIZE} \
 		-e COMPUTE_INSTANCE_TYPE=${PRODUCTION_CURATION_CLUSTER_MACHINE_TYPE} \
 		-e COMPUTE_AMI_IMAGE=${PRODUCTION_CURATION_COMPUTE_AMI_IMAGE} \
-		-e SKIP_NVME_DRIVES=true \
 		-e env=production \
 	-i hosts playbook_launch_production_curation_cluster_node.yml --vault-password-file=.password
